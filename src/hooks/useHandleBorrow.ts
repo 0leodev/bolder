@@ -1,8 +1,8 @@
 import { useAccount } from "wagmi";
+import { parseEther, parseUnits, erc20Abi } from "viem";
 import { readContract, writeContract, waitForTransactionReceipt } from "wagmi/actions";
 import { borrowSubmitted } from "@/lib/sonner-notifications";
 import { BorrowState } from "@/types/borrow";
-import { parseEther } from "viem";
 import { LIQUIDATION_GAS_COMPENSATION } from "@/lib/constants";
 import useAvgInterest from "@/hooks/useAvgInterest";
 import contractAddresses_1 from "@/addresses/1.json";
@@ -13,7 +13,6 @@ import { SortedTroves } from "@/abi/SortedTroves";
 import { LeverageWETHZapper } from "@/abi/LeverageWETHZapper";
 import { LeverageLSTZapper } from "@/abi/LeverageLSTZapper";
 import { BorrowerOperations } from "@/abi/BorrowerOperations"
-import { erc20Abi } from "viem";
 
 export default function useHandleBorrow(validateInputs: () => boolean, wholeState: BorrowState) {
   const { address, chainId } = useAccount();
@@ -35,7 +34,7 @@ export default function useHandleBorrow(validateInputs: () => boolean, wholeStat
       const value = isETH ? collateralWei + gasCompensationWei : isWETH ? 0n : gasCompensationWei;
 
       const borrowWei = parseEther(wholeState.borrowAmount);
-      const interestRateWei = parseEther(wholeState.interestRate.toString());
+      const interestRateWei = parseUnits(wholeState.interestRate.toFixed(2), 16);
       const maxUpfrontFeeWei = parseEther(((((parseFloat(wholeState.borrowAmount) * avgInterest * 0.01) / 365) * 7) * 1.1).toString());
 
       if (!isETH) {
