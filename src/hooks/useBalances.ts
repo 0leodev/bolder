@@ -27,12 +27,8 @@ export function useAssetBalances(): AssetBalances {
   const { data: wethBalance } = useBalance({ address, token: currentNetworkContract.branches[0].collToken as `0x${string}` });
   const wethBalanceParsed = wethBalance ? parseFloat(formatUnits(wethBalance.value, wethBalance.decimals)) : 0;
 
-  // const { data: wstETHBalance } = useBalance({address, token: currentNetworkContract.branches[1].collToken as `0x${string}`});
-  // const wstETHBalanceParsed = wstETHBalance ? parseFloat(formatUnits(wstETHBalance.value, wstETHBalance.decimals)) : 0
-
-  // Temporary change for testing
-  const { data: wstETHBalance } = useBalance({ address, token: currentNetworkContract.branches[1].collToken as `0x${string}` });
-  const wstETHBalanceParsed = wstETHBalance ? parseFloat("12.45") : 0;
+  const { data: wstETHBalance } = useBalance({address, token: currentNetworkContract.branches[1].collToken as `0x${string}`});
+  const wstETHBalanceParsed = wstETHBalance ? parseFloat(formatUnits(wstETHBalance.value, wstETHBalance.decimals)) : 0
 
   const { data: rETHBalance } = useBalance({ address, token: currentNetworkContract.branches[2].collToken as `0x${string}` });
   const rETHBalanceParsed = rETHBalance ? parseFloat(formatUnits(rETHBalance.value, rETHBalance.decimals)) : 0;
