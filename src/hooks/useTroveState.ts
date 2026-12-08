@@ -40,6 +40,8 @@ export default function useTroveState(): { troves: (Trove | null)[] } {
           interestBatchManager,
           batchDebtShares,
         ] = (result.result as unknown) as TroveTuple;
+        // Skip non-existent (0) or already-closed (2, 3) branches so LST troves match their own branch
+        if (status !== 1 && status !== 4) continue;
         const branch = currentNetworkContract.branches[i];
         return {
           debt,
