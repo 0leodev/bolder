@@ -10,9 +10,6 @@ import { BorrowerOperations } from "@/abi/BorrowerOperations";
 import { TroveManager } from "@/abi/TroveManager";
 import { closeSubmitted, txProcessed, failedSubmitted, notifyToast } from "@/lib/sonner-notifications";
 
-/**
- * Closes any trove (WETH, wstETH, rETH) via its branch BorrowerOperations contract.
- */
 export default function useCloseTrove() {
   const { address, chainId } = useAccount();
   const queryClient = useQueryClient();
@@ -34,7 +31,6 @@ export default function useCloseTrove() {
     try {
       const troveId = BigInt(tokenId);
 
-      // Read live debt (includes accrued interest and batch fees) before submitting
       const [latestData, boldBalance] = await Promise.all([
         readContract(wagmiConfig, {
           address: branch.troveManager as `0x${string}`,
