@@ -40,7 +40,13 @@ export default function useTroveState(): { troves: (Trove | null)[] } {
           interestBatchManager,
           batchDebtShares,
         ] = (result.result as unknown) as TroveTuple;
-        // Skip non-existent (0) or already-closed (2, 3) branches so LST troves match their own branch
+        // Trove status enum: 0 = doesn't exist on this branch,
+        // - 0 = doesn't exist on this branch
+        // - 1 = active
+        // - 2 = closed by owner
+        // - 3 = liquidated
+        // - 4 = zombie (closed but not fully cleaned)
+        // Skip non-existent (0) or already-closed (2, 3) branches so LST troves match their own branch.
         if (status !== 1 && status !== 4) continue;
         const branch = currentNetworkContract.branches[i];
         return {
