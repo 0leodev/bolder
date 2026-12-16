@@ -5,12 +5,19 @@ import { useTokenIdsAlchemy } from "@/hooks/useTokenIdsAlchemy";
 import { TroveManager } from "@/abi/TroveManager";
 import { Trove, TroveTuple } from "@/types/borrow";
 
-export default function useTroveState(): { troves: (Trove | null)[] } {
-  const { chainId } = useAccount();  
-  const currentNetworkContract = chainId === 1 || chainId === 31337 ? contractAddresses_1 : contractAddresses_11155111;
-  const { tokenIds } = useTokenIdsAlchemy();
+interface UseTroveStateReturn {
+  troves: (Trove | null)[];
+  tokenIds: string[];
+  isLoading: boolean;
+  error: Error | null;
+}
 
-  const { data: troveInfo } = useReadContracts({
+export default function useTroveState(): UseTroveStateReturn {
+  const { chainId } = useAccount();
+  const currentNetworkContract = chainId === 1 || chainId === 31337 ? contractAddresses_1 : contractAddresses_11155111;
+  const { tokenIds, isLoading: isTokenIdsLoading, error } = useTokenIdsAlchemy();
+
+  const { data: troveInfo, isLoading: isTrovesLoading } = useReadContracts({
     contracts: tokenIds.flatMap(id =>
       currentNetworkContract.branches.map(branch => ({
         address: branch.troveManager as `0x${string}`,
@@ -19,6 +26,9 @@ export default function useTroveState(): { troves: (Trove | null)[] } {
         args: [BigInt(id)],
       }))
     ),
+    query: {
+      enabled: tokenIds.length > 0,
+    },
   });
 
   const troves = tokenIds.map((_, index) => {
@@ -67,5 +77,10 @@ export default function useTroveState(): { troves: (Trove | null)[] } {
     return null;
   });
 
-  return { troves };
+  return {
+    troves,
+    tokenIds,
+    isLoading: isTokenIdsLoading || (tokenIds.length > 0 && isTrovesLoading),
+    error,
+  };
 }

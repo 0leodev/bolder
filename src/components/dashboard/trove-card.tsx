@@ -1,7 +1,7 @@
 import { useState } from "react";
+import { useAccount } from "wagmi";
 import useTroveState from "@/hooks/useTroveState";
 import useCloseTrove from "@/hooks/useCloseTrove";
-import { useTokenIdsAlchemy } from "@/hooks/useTokenIdsAlchemy";
 import { Copy } from "lucide-react";
 import { copiedToClipboard } from "@/lib/sonner-notifications";
 import { Trove } from "@/types/borrow";
@@ -28,10 +28,11 @@ interface TroveItemProps {
   tokenId: string;
   trove?: Trove | null;
   isClosing: boolean;
+  isAnyClosing: boolean;
   onClose: (tokenId: string, collateralSymbol: string) => Promise<void>;
 }
 
-const TroveItem = ({ tokenId, trove, isClosing, onClose }: TroveItemProps) => {
+const TroveItem = ({ tokenId, trove, isClosing, isAnyClosing, onClose }: TroveItemProps) => {
   const prices = usePriceFeeds();
   const [isConfirming, setIsConfirming] = useState(false);
 
@@ -78,7 +79,7 @@ const TroveItem = ({ tokenId, trove, isClosing, onClose }: TroveItemProps) => {
           <Button
             variant="outline"
             className="flex-1 rounded-xl"
-            disabled={isClosing}
+            disabled={isAnyClosing}
             onClick={() => setIsConfirming(false)}
           >
             Cancel
@@ -86,7 +87,7 @@ const TroveItem = ({ tokenId, trove, isClosing, onClose }: TroveItemProps) => {
           <Button
             variant="destructive"
             className="flex-1 rounded-xl"
-            disabled={isClosing}
+            disabled={isAnyClosing}
             onClick={handleConfirmClose}
           >
             Confirm Close
@@ -96,7 +97,7 @@ const TroveItem = ({ tokenId, trove, isClosing, onClose }: TroveItemProps) => {
         <Button
           variant="destructive"
           className="w-full rounded-xl"
-          disabled={isClosing}
+          disabled={isAnyClosing}
           onClick={() => setIsConfirming(true)}
         >
           {isClosing ? "Closing..." : "Close Trove"}
@@ -107,9 +108,9 @@ const TroveItem = ({ tokenId, trove, isClosing, onClose }: TroveItemProps) => {
 };
 
 export default function TroveCard() {
-  const { troves } = useTroveState();
-  const { tokenIds, isLoading } = useTokenIdsAlchemy();
-  const { closeTrove, closingTokenId, closedTokenIds } = useCloseTrove();
+  const { address, chainId } = useAccount();
+  const { troves, tokenIds, isLoading } = useTroveState();
+  const { closeTrove, closingTokenId, isTroveClosed } = useCloseTrove();
 
   if (isLoading) {
     return (
@@ -124,13 +125,14 @@ export default function TroveCard() {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {tokenIds.map((tokenId, index) => {
-        if (closedTokenIds.has(tokenId)) return null;
+        if (isTroveClosed(tokenId)) return null;
         return (
           <TroveItem
-            key={tokenId}
+            key={`${chainId ?? "none"}:${address ?? "none"}:${tokenId}`}
             tokenId={tokenId}
             trove={troves[index]}
             isClosing={closingTokenId === tokenId}
+            isAnyClosing={closingTokenId !== null}
             onClose={closeTrove}
           />
         );

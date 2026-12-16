@@ -4,7 +4,7 @@ import contractAddresses_1 from "@/addresses/1.json";
 import contractAddresses_11155111 from "@/addresses/11155111.json";
 import { sBOLD } from '@/abi/sBOLD';
 
-const residualEth = 0.1; // residue (avoid using all the ETH)
+const residual = 0.1; // residue (avoid using all the ETH)
 
 interface AssetBalances {
   ETH: number;
@@ -22,10 +22,11 @@ export function useAssetBalances(): AssetBalances {
   const currentNetworkContract = chainId === 1 || chainId === 31337 ? contractAddresses_1 : contractAddresses_11155111;
 
   const ethParsed = ethBalance ? parseFloat(formatUnits(ethBalance.value, ethBalance.decimals)) : 0;
-  const ethBalanceParsed = ethParsed > residualEth ? ethParsed - residualEth : 0;
+  const ethBalanceParsed = ethParsed > residual ? ethParsed - residual : 0;
 
   const { data: wethBalance } = useBalance({ address, token: currentNetworkContract.branches[0].collToken as `0x${string}` });
-  const wethBalanceParsed = wethBalance ? parseFloat(formatUnits(wethBalance.value, wethBalance.decimals)) : 0;
+  const wethParsed = wethBalance ? parseFloat(formatUnits(wethBalance.value, wethBalance.decimals)) : 0;
+  const wethBalanceParsed = wethParsed > residual ? wethParsed - residual : 0;  
 
   const { data: wstETHBalance } = useBalance({address, token: currentNetworkContract.branches[1].collToken as `0x${string}`});
   const wstETHBalanceParsed = wstETHBalance ? parseFloat(formatUnits(wstETHBalance.value, wstETHBalance.decimals)) : 0
