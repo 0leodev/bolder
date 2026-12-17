@@ -7,7 +7,7 @@ import { usePriceFeeds } from "@/hooks/usePriceFeeds";
 export default function Footer() {
     const prices = usePriceFeeds();
     const socialLinks = [
-    { href: 'https://github.com/0leodev', icon: "/logos/github.svg", label: 'GitHub' },
+    { href: 'https://github.com/0leodev/bolder', icon: "/logos/github.svg", label: 'GitHub' },
     { href: 'https://x.com/0xleo_dev', icon: '/logos/x.svg', label: 'X (Twitter)' },
   ]
   return(
