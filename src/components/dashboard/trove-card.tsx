@@ -5,7 +5,7 @@ import useCloseTrove from "@/hooks/useCloseTrove";
 import { Copy } from "lucide-react";
 import { copiedToClipboard } from "@/lib/sonner-notifications";
 import { Trove } from "@/types/borrow";
-import { removeDigits, truncateWithDots, currencyString } from "@/utils/format";
+import { removeDigits, truncateWithDots, currencyString, formatDate } from "@/utils/format";
 import BorrowCalculations from "@/lib/borrow-calculations";
 import { COLLATERAL_TYPES } from "@/lib/constants";
 import { usePriceFeeds } from "@/hooks/usePriceFeeds";
@@ -54,7 +54,10 @@ const TroveItem = ({ tokenId, trove, isClosing, isAnyClosing, onClose }: TroveIt
   return (
     <div className="rounded-2xl bg-custom-dark p-4 flex flex-col justify-between gap-4">
       <div>
-        <div className="font-semibold mb-4">Loan Bolding</div>
+        <div className="flex items-center justify-between gap-2 mb-4">
+          <span className="font-semibold">Loan</span>
+          <span className="text-sm font-semibold text-muted-foreground">Opened {trove.openedAt ? formatDate(trove.openedAt) : "N/A"}</span>
+        </div>
         <div className="space-y-2">
           <StatRow label="Debt" value={`${currencyString(debtNum)} BOLD `} svg="/logos/BOLD.svg" />
           <StatRow label="Collateral" value={`${collNum} ${trove.collateralSymbol}`} svg={`/logos/${trove.collateralSymbol}.svg`} />
