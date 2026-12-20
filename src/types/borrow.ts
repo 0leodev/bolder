@@ -46,4 +46,5 @@ export interface Trove {
   interestBatchManager: `0x${string}`;
   batchDebtShares: bigint;
   collateralSymbol: string;
+  openedAt?: string | null;
 }
