@@ -15,7 +15,7 @@ interface UseTroveStateReturn {
 export default function useTroveState(): UseTroveStateReturn {
   const { chainId } = useAccount();
   const currentNetworkContract = chainId === 1 || chainId === 31337 ? contractAddresses_1 : contractAddresses_11155111;
-  const { tokenIds, isLoading: isTokenIdsLoading, error } = useTokenIdsAlchemy();
+  const { tokenIds, openedAtByTokenId, isLoading: isTokenIdsLoading, error } = useTokenIdsAlchemy();
 
   const { data: troveInfo, isLoading: isTrovesLoading } = useReadContracts({
     contracts: tokenIds.flatMap(id =>
@@ -31,7 +31,7 @@ export default function useTroveState(): UseTroveStateReturn {
     },
   });
 
-  const troves = tokenIds.map((_, index) => {
+  const troves = tokenIds.map((tokenId, index) => {
     const start = index * currentNetworkContract.branches.length;
     const end = start + currentNetworkContract.branches.length;
     const results = troveInfo?.slice(start, end) || [];
@@ -71,6 +71,7 @@ export default function useTroveState(): UseTroveStateReturn {
           interestBatchManager,
           batchDebtShares,
           collateralSymbol: branch.collSymbol,
+          openedAt: openedAtByTokenId[tokenId] ?? null,
         };
       }
     }
