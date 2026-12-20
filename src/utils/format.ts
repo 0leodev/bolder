@@ -16,3 +16,13 @@ export const truncateWithDots = (toTruncate: string) => {
 
 export const currencyString = (amount: number) => 
   amount.toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2});
+
+export const formatDate = (isoDate: string) => {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return "N/A";
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
