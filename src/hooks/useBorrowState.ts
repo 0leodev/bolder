@@ -100,6 +100,9 @@ export default function useBorrowState() {
       ...calculatedValues,
     },
     errors,
+    balances,
+    prices,
+    avgInterest,
     actions: {
       updateCollateralAmount,
       updateBorrowAmount,

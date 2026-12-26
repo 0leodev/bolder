@@ -4,7 +4,6 @@ import { readContract, writeContract, waitForTransactionReceipt } from "wagmi/ac
 import { borrowSubmitted } from "@/lib/sonner-notifications";
 import { BorrowState } from "@/types/borrow";
 import { LIQUIDATION_GAS_COMPENSATION } from "@/lib/constants";
-import useAvgInterest from "@/hooks/useAvgInterest";
 import contractAddresses_1 from "@/addresses/1.json";
 import contractAddresses_11155111 from "@/addresses/11155111.json";
 import { config as wagmiConfig } from "@/config/wagmiConfig";
@@ -14,11 +13,14 @@ import { LeverageWETHZapper } from "@/abi/LeverageWETHZapper";
 import { LeverageLSTZapper } from "@/abi/LeverageLSTZapper";
 import { BorrowerOperations } from "@/abi/BorrowerOperations"
 
-export default function useHandleBorrow(validateInputs: () => boolean, wholeState: BorrowState) {
+export default function useHandleBorrow(
+  validateInputs: () => boolean,
+  wholeState: BorrowState,
+  avgInterest: number
+) {
   const { address, chainId } = useAccount();
   const symbol = wholeState.selectedCollateral.symbol;
   const branchSymbol = symbol === "ETH" ? "WETH" : symbol;
-  const avgInterest = useAvgInterest(branchSymbol);
 
   const currentNetworkContract = chainId === 1 || chainId === 31337 ? contractAddresses_1 : contractAddresses_11155111;
   const currentBranch = currentNetworkContract.branches.find((b) => b.collSymbol === branchSymbol);

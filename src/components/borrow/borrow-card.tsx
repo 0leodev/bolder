@@ -1,17 +1,19 @@
 "use client"
 
+import { useState } from "react"
+import { useAccount } from "wagmi"
 import useBorrowState from "@/hooks/useBorrowState"
 import useHandleBorrow from "@/hooks/useHandleBorrow"
 import BorrowCalculations from "@/lib/borrow-calculations"
+import { formatBorrowError, getBorrowPreviewDetails } from "@/lib/borrow-preview"
 import { InputField } from "@/components/inputField"
 import { Button } from "@/components/ui/button"
 import { CollateralSelector } from "@/components/borrow/collateralSelector"
-import { useAssetBalances } from "@/hooks/useBalances"
 import { metricNumber, currencyString } from "@/utils/format"
 import { InterestRateSlider } from "@/components/borrow/interestRateSlider"
 import { StatsDisplay } from "@/components/borrow/statsDisplay"
+import { BorrowPreviewCard } from "@/components/borrow/borrow-preview-card"
 import { AlertCircle } from "lucide-react"
-import { usePriceFeeds } from "@/hooks/usePriceFeeds";
 import Image from "next/image";
 
 const wETHintoETH = (collSymbol: string) => collSymbol === "WETH" ? "ETH" : collSymbol;
@@ -23,10 +25,12 @@ const boldOptions = [
 ];
 
 export default function BorrowCard() {
-  const { state, errors, actions } = useBorrowState()
-  const balances = useAssetBalances()
-  const handleBorrow = useHandleBorrow(actions.validateInputs, state)
-  const prices = usePriceFeeds();
+  const { isConnected } = useAccount()
+  const { state, errors, balances, prices, avgInterest, actions } = useBorrowState()
+  const handleBorrow = useHandleBorrow(actions.validateInputs, state, avgInterest)
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const getFieldError = (field: string) => {
     return errors.find((error) => error.field === field)?.message
@@ -36,6 +40,33 @@ export default function BorrowCard() {
     parseFloat(state.borrowAmount) || 0,
     state.interestRate,
   )
+
+  const previewDetails = getBorrowPreviewDetails(state, avgInterest)
+
+  const handleOpenPreview = () => {
+    if (!actions.validateInputs()) return
+    setSubmitError(null)
+    setIsPreviewOpen(true)
+  }
+
+  const handleClosePreview = () => {
+    if (isSubmitting) return
+    setSubmitError(null)
+    setIsPreviewOpen(false)
+  }
+
+  const handleConfirmBorrow = async () => {
+    setSubmitError(null)
+    setIsSubmitting(true)
+    try {
+      await handleBorrow()
+      setIsPreviewOpen(false)
+    } catch (error) {
+      setSubmitError(formatBorrowError(error))
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   return (
     <main className="max-w-lg mx-auto">
@@ -176,7 +207,7 @@ export default function BorrowCard() {
             {/* SUBMIT TX */}
             <div className="bg-custom-dark p-3 rounded-[40px]"> 
               <Button
-                onClick={handleBorrow}
+                onClick={handleOpenPreview}
                 className="w-full h-15 text-2xl font-bold bg-primary/60 text-primary-foreground hover:bg-primary/90 rounded-[40px]"
               >
                 Borrow BOLD
@@ -186,6 +217,17 @@ export default function BorrowCard() {
         )}
 
       </div>
+
+      <BorrowPreviewCard
+        isOpen={isPreviewOpen}
+        details={previewDetails}
+        collateralPrice={prices[state.selectedCollateral.symbol]}
+        isConnected={isConnected}
+        isSubmitting={isSubmitting}
+        error={submitError}
+        onClose={handleClosePreview}
+        onConfirm={handleConfirmBorrow}
+      />
     </main>
   )
 }
