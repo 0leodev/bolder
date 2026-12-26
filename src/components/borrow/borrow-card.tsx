@@ -13,6 +13,7 @@ import { metricNumber, currencyString } from "@/utils/format"
 import { InterestRateSlider } from "@/components/borrow/interestRateSlider"
 import { StatsDisplay } from "@/components/borrow/statsDisplay"
 import { BorrowPreviewCard } from "@/components/borrow/borrow-preview-card"
+import { BorrowSubmitButton } from "@/components/borrow/borrow-submit-button"
 import { AlertCircle } from "lucide-react"
 import Image from "next/image";
 
@@ -42,6 +43,7 @@ export default function BorrowCard() {
   )
 
   const previewDetails = getBorrowPreviewDetails(state, avgInterest)
+  const hasErrors = errors.length > 0
 
   const handleOpenPreview = () => {
     if (!actions.validateInputs()) return
@@ -205,14 +207,10 @@ export default function BorrowCard() {
             )}
 
             {/* SUBMIT TX */}
-            <div className="bg-custom-dark p-3 rounded-[40px]"> 
-              <Button
-                onClick={handleOpenPreview}
-                className="w-full h-15 text-2xl font-bold bg-primary/60 text-primary-foreground hover:bg-primary/90 rounded-[40px]"
-              >
-                Borrow BOLD
-              </Button>
-            </div>
+            <BorrowSubmitButton
+              onClick={handleOpenPreview}
+              hasErrors={hasErrors}
+            />
           </>
         )}
 
@@ -231,5 +229,3 @@ export default function BorrowCard() {
     </main>
   )
 }
-
-
