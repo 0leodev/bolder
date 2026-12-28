@@ -1,4 +1,4 @@
-import TrovesCard from "@/components/dashboard/trove-card";
+import TroveList from "@/components/dashboard/trove-list";
 import Link from "next/link";
 import { useChainId, useAccount } from "wagmi";
 import { writeContract } from "wagmi/actions";
@@ -40,7 +40,7 @@ export default function DashboardCard() {
         )}
       </div>
       <BalanceCard />
-      <TrovesCard />
+      <TroveList />
     </main>
   );
 }

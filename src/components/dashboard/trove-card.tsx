@@ -1,145 +1,247 @@
 import { useState } from "react";
-import { useAccount } from "wagmi";
-import useTroveState from "@/hooks/useTroveState";
-import useCloseTrove from "@/hooks/useCloseTrove";
-import { Copy } from "lucide-react";
-import { copiedToClipboard } from "@/lib/sonner-notifications";
-import { Trove } from "@/types/borrow";
-import { removeDigits, truncateWithDots, currencyString, formatDate } from "@/utils/format";
+import Image from "next/image";
+import { ChevronDown, Minus, Plus } from "lucide-react";
+import type { LiveAdjustContext } from "@/hooks/useAdjustTrove";
+import { usePriceFeeds } from "@/hooks/usePriceFeeds";
 import BorrowCalculations from "@/lib/borrow-calculations";
 import { COLLATERAL_TYPES } from "@/lib/constants";
-import { usePriceFeeds } from "@/hooks/usePriceFeeds";
-import { Button } from "@/components/ui/button";
-import Image from "next/image";
+import type { TroveAdjustAction } from "@/lib/trove-adjust";
+import type { Trove } from "@/types/borrow";
+import { currencyString, removeDigits } from "@/utils/format";
+import { TroveAdjustPanel } from "@/components/dashboard/trove-adjust-panel";
+import { TroveDetailsPanel } from "@/components/dashboard/trove-details-panel";
 
-const Shimmer = ({ className = "" }: { className?: string }) => <div className={`bg-white/5 loading-shimmer ${className}`} />;
-
-const StatRow = ({ label, value, svg }: { label: string; value: string; svg?: string }) => (
-  <div className="flex justify-between gap-2 text-md font-medium bg-card px-4 h-12 rounded-lg items-center">
-    <span className="truncate text-muted-foreground">{label}</span>
-    <div className="flex justify-between gap-2 bg-custom-dark px-3 h-8 rounded-2xl items-center">
-      {svg && <Image src={`${svg}`} alt={label} width={20} height={20} />}
-      <span className="truncate">{value}</span>
+const StatRow = ({
+  label,
+  value,
+  subValue,
+  svg,
+  actions,
+}: {
+  label: string;
+  value: string;
+  subValue?: string | null;
+  svg?: string;
+  actions?: React.ReactNode;
+}) => (
+  <div className="flex flex-col gap-1.5 bg-card px-3 py-2.5 rounded-xl @[22rem]:flex-row @[22rem]:items-center @[22rem]:justify-between @[22rem]:gap-2 @[22rem]:min-h-14 @[22rem]:py-2">
+    <span className="text-base font-medium text-muted-foreground whitespace-nowrap @[22rem]:shrink-0">
+      {label}
+    </span>
+    <div className="flex items-center justify-between gap-1.5 min-w-0 @[22rem]:justify-end">
+      <div className="flex items-center gap-2 bg-custom-dark px-3 h-10 rounded-full min-w-0 text-base font-medium">
+        {svg && <Image src={svg} alt={label} width={24} height={24} className="shrink-0" />}
+        <span className="truncate">{value}</span>
+        {subValue && <span className="text-sm text-muted-foreground shrink-0">{subValue}</span>}
+      </div>
+      {actions && <div className="shrink-0">{actions}</div>}
     </div>
   </div>
 );
 
-interface TroveItemProps {
-  tokenId: string;
-  trove?: Trove | null;
-  isClosing: boolean;
-  isAnyClosing: boolean;
-  onClose: (tokenId: string, collateralSymbol: string) => Promise<void>;
+interface AdjustButtonsProps {
+  decreaseAction: TroveAdjustAction;
+  increaseAction: TroveAdjustAction;
+  decreaseLabel: string;
+  increaseLabel: string;
+  activeAction: TroveAdjustAction | null;
+  disabled: boolean;
+  isActiveTrove: boolean;
+  onToggle: (action: TroveAdjustAction) => void;
 }
 
-const TroveItem = ({ tokenId, trove, isClosing, isAnyClosing, onClose }: TroveItemProps) => {
-  const prices = usePriceFeeds();
-  const [isConfirming, setIsConfirming] = useState(false);
-
-  if (!trove) return null;
-  const collType = COLLATERAL_TYPES.find((c) => c.symbol === trove?.collateralSymbol);
-  const debtNum = removeDigits(trove.debt, 18);
-  const collNum = removeDigits(trove.coll, 18);
-  const liquidationPriceNum = collType ? BorrowCalculations.calculateLiquidationPrice(debtNum, collNum, collType) : 0;
-  const interestNum = removeDigits(trove.annualInterestRate, 16);
-  const currentPriceNum = parseFloat(prices[trove.collateralSymbol as keyof typeof prices].toFixed(2));
-
-  const dropPercentNum = currentPriceNum > 0 ? (liquidationPriceNum > 0 ? (((currentPriceNum - liquidationPriceNum) / currentPriceNum) * 100).toFixed(0) : "N/A") : null;
-
-  const handleConfirmClose = async () => {
-    setIsConfirming(false);
-    await onClose(tokenId, trove.collateralSymbol);
-  };
+const AdjustButtons = ({
+  decreaseAction,
+  increaseAction,
+  decreaseLabel,
+  increaseLabel,
+  activeAction,
+  disabled,
+  isActiveTrove,
+  onToggle,
+}: AdjustButtonsProps) => {
+  const buttonClass = (action: TroveAdjustAction) =>
+    `flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors disabled:pointer-events-none disabled:opacity-40 ${
+      activeAction === action
+        ? "border-primary bg-primary text-primary-foreground"
+        : "border-border/70 bg-custom-dark text-muted-foreground hover:text-foreground hover:border-foreground/40"
+    }`;
 
   return (
-    <div className="rounded-2xl bg-custom-dark p-4 flex flex-col justify-between gap-4">
-      <div>
-        <div className="flex items-center justify-between gap-2 mb-4">
-          <span className="font-semibold">Loan</span>
-          <span className="text-sm font-semibold text-muted-foreground">Opened {trove.openedAt ? formatDate(trove.openedAt) : "N/A"}</span>
-        </div>
-        <div className="space-y-2">
-          <StatRow label="Debt" value={`${currencyString(debtNum)} BOLD `} svg="/logos/BOLD.svg" />
-          <StatRow label="Collateral" value={`${collNum} ${trove.collateralSymbol}`} svg={`/logos/${trove.collateralSymbol}.svg`} />
-          <StatRow label="Liquidation price" value={`$${currencyString(liquidationPriceNum)} ${dropPercentNum ? ` /🔻${dropPercentNum}%` : ""}`} />
-          <StatRow label="Annual interest" value={`${interestNum}%`} />
-        </div>
-        <div className="flex justify-between gap-2 mt-2 text-md font-medium bg-card px-4 h-12 rounded-lg items-center">
-          <div className="truncate">
-            <button onClick={() => copiedToClipboard(tokenId)} className="mr-3 text-muted-foreground hover:text-foreground transition-colors">
-              <Copy size={16} />
-            </button>
-            <span className="text-muted-foreground font-medium text-md">Token ID</span>
-          </div>
-          <div className="flex justify-between bg-card px-3 h-8 rounded-2xl items-center">
-            <span className="font-medium text-md">{truncateWithDots(tokenId)}</span>
-          </div>
-        </div>
-      </div>
-
-      {isConfirming ? (
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            className="flex-1 rounded-xl"
-            disabled={isAnyClosing}
-            onClick={() => setIsConfirming(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="destructive"
-            className="flex-1 rounded-xl"
-            disabled={isAnyClosing}
-            onClick={handleConfirmClose}
-          >
-            Confirm Close
-          </Button>
-        </div>
-      ) : (
-        <Button
-          variant="destructive"
-          className="w-full rounded-xl"
-          disabled={isAnyClosing}
-          onClick={() => setIsConfirming(true)}
-        >
-          {isClosing ? "Closing..." : "Close Trove"}
-        </Button>
-      )}
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        aria-label={decreaseLabel}
+        title={isActiveTrove ? decreaseLabel : "Only active troves can be adjusted"}
+        disabled={disabled}
+        onClick={() => onToggle(decreaseAction)}
+        className={buttonClass(decreaseAction)}
+      >
+        <Minus size={15} />
+      </button>
+      <button
+        type="button"
+        aria-label={increaseLabel}
+        title={isActiveTrove ? increaseLabel : "Only active troves can be adjusted"}
+        disabled={disabled}
+        onClick={() => onToggle(increaseAction)}
+        className={buttonClass(increaseAction)}
+      >
+        <Plus size={15} />
+      </button>
     </div>
   );
 };
 
-export default function TroveCard() {
-  const { address, chainId } = useAccount();
-  const { troves, tokenIds, isLoading } = useTroveState();
-  const { closeTrove, closingTokenId, isTroveClosed } = useCloseTrove();
+interface TroveCardProps {
+  tokenId: string;
+  trove?: Trove | null;
+  isClosing: boolean;
+  isAdjusting: boolean;
+  isAnyBusy: boolean;
+  onClose: (tokenId: string, collateralSymbol: string) => Promise<void>;
+  onAdjust: (
+    tokenId: string,
+    collateralSymbol: string,
+    action: TroveAdjustAction,
+    amountStr: string
+  ) => Promise<boolean>;
+  onFetchAdjustContext: (
+    tokenId: string,
+    collateralSymbol: string,
+    action: TroveAdjustAction
+  ) => Promise<LiveAdjustContext | null>;
+}
 
-  if (isLoading) {
-    return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 3 }, (_, index) => (
-          <Shimmer key={index} className="h-88 rounded-2xl" />
-        ))}
-      </div>
-    );
-  }
+export function TroveCard({
+  tokenId,
+  trove,
+  isClosing,
+  isAdjusting,
+  isAnyBusy,
+  onClose,
+  onAdjust,
+  onFetchAdjustContext,
+}: TroveCardProps) {
+  const prices = usePriceFeeds();
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [activeAction, setActiveAction] = useState<TroveAdjustAction | null>(null);
+
+  if (!trove) return null;
+
+  const collType = COLLATERAL_TYPES.find((c) => c.symbol === trove.collateralSymbol);
+  const debtNum = removeDigits(trove.debt, 18);
+  const collNum = removeDigits(trove.coll, 18);
+  const liquidationPriceNum = collType
+    ? BorrowCalculations.calculateLiquidationPrice(debtNum, collNum, collType)
+    : 0;
+  const currentPriceNum = parseFloat(prices[trove.collateralSymbol as keyof typeof prices].toFixed(2));
+  const dropPercentLabel =
+    currentPriceNum > 0 && liquidationPriceNum > 0
+      ? `−${(((currentPriceNum - liquidationPriceNum) / currentPriceNum) * 100).toFixed(0)}%`
+      : null;
+
+  const isActiveTrove = trove.status === 1;
+
+  const handleToggleDetails = () => {
+    setActiveAction(null);
+    setIsDetailsOpen((prev) => !prev);
+  };
+
+  const handleToggleAction = (action: TroveAdjustAction) => {
+    setIsDetailsOpen(false);
+    setActiveAction((prev) => (prev === action ? null : action));
+  };
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {tokenIds.map((tokenId, index) => {
-        if (isTroveClosed(tokenId)) return null;
-        return (
-          <TroveItem
-            key={`${chainId ?? "none"}:${address ?? "none"}:${tokenId}`}
-            tokenId={tokenId}
-            trove={troves[index]}
-            isClosing={closingTokenId === tokenId}
-            isAnyClosing={closingTokenId !== null}
-            onClose={closeTrove}
+    <div className="@container rounded-2xl bg-custom-dark p-3.5 sm:p-4 flex flex-col gap-3 self-start">
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        <span className="truncate text-base font-semibold text-foreground/90">
+          {trove.collateralSymbol} Loan
+        </span>
+        <button
+          type="button"
+          aria-expanded={isDetailsOpen}
+          aria-label="Toggle loan details"
+          disabled={isAnyBusy}
+          onClick={handleToggleDetails}
+          className="shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+        >
+          <span>Details</span>
+          <ChevronDown
+            size={16}
+            className={`transition-transform duration-200 ${isDetailsOpen ? "rotate-180" : ""}`}
           />
-        );
-      })}
+        </button>
+      </div>
+
+      <div className="space-y-2">
+        <StatRow
+          label="Debt"
+          value={`${currencyString(debtNum)} BOLD`}
+          svg="/logos/BOLD.svg"
+          actions={
+            <AdjustButtons
+              decreaseAction="repayBold"
+              increaseAction="withdrawBold"
+              decreaseLabel="Repay BOLD"
+              increaseLabel="Borrow more BOLD"
+              activeAction={activeAction}
+              disabled={isAnyBusy || !isActiveTrove}
+              isActiveTrove={isActiveTrove}
+              onToggle={handleToggleAction}
+            />
+          }
+        />
+        <StatRow
+          label="Collateral"
+          value={`${collNum} ${trove.collateralSymbol}`}
+          svg={`/logos/${trove.collateralSymbol}.svg`}
+          actions={
+            <AdjustButtons
+              decreaseAction="withdrawColl"
+              increaseAction="addColl"
+              decreaseLabel={`Withdraw ${trove.collateralSymbol}`}
+              increaseLabel={`Add ${trove.collateralSymbol}`}
+              activeAction={activeAction}
+              disabled={isAnyBusy || !isActiveTrove}
+              isActiveTrove={isActiveTrove}
+              onToggle={handleToggleAction}
+            />
+          }
+        />
+        <StatRow
+          label="Liquidation price"
+          value={`$${currencyString(liquidationPriceNum)}`}
+          subValue={dropPercentLabel}
+        />
+      </div>
+
+      {activeAction && (
+        <TroveAdjustPanel
+          key={activeAction}
+          tokenId={tokenId}
+          trove={trove}
+          collType={collType}
+          action={activeAction}
+          prices={prices}
+          isAdjusting={isAdjusting}
+          isAnyBusy={isAnyBusy}
+          onFetchAdjustContext={onFetchAdjustContext}
+          onAdjust={onAdjust}
+          onClose={() => setActiveAction(null)}
+        />
+      )}
+
+      {isDetailsOpen && (
+        <TroveDetailsPanel
+          tokenId={tokenId}
+          trove={trove}
+          isClosing={isClosing}
+          isAnyBusy={isAnyBusy}
+          onClose={onClose}
+        />
+      )}
     </div>
   );
 }

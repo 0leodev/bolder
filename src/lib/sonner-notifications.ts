@@ -18,6 +18,8 @@ export const borrowSubmitted = createToast("BORROW SUBMITTED", "Transaction sent
 
 export const closeSubmitted = createToast("CLOSE SUBMITTED", "Closing trove transaction sent.");
 
+export const adjustSubmitted = createToast("ADJUST SUBMITTED", "Adjusting trove transaction sent.");
+
 export const txProcessed = createToast("PROCESSED SUCCESSFULLY", "Transaction was processed successfully.");
 
 export const failedSubmitted = createToast("FAILED", "Transaction has failed, try again.");
