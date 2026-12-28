@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { ChevronDown, Minus, Plus } from "lucide-react";
+import { Collapse } from "@/components/ui/collapse";
 import type { LiveAdjustContext } from "@/hooks/useAdjustTrove";
 import { usePriceFeeds } from "@/hooks/usePriceFeeds";
 import BorrowCalculations from "@/lib/borrow-calculations";
@@ -154,94 +155,95 @@ export function TroveCard({
   };
 
   return (
-    <div className="@container rounded-2xl bg-custom-dark p-3.5 sm:p-4 flex flex-col gap-3 self-start">
-      <div className="flex items-center justify-between gap-2 px-0.5">
-        <span className="truncate text-base font-semibold text-foreground/90">
-          {trove.collateralSymbol} Loan
-        </span>
-        <button
-          type="button"
-          aria-expanded={isDetailsOpen}
-          aria-label="Toggle loan details"
-          disabled={isAnyBusy}
-          onClick={handleToggleDetails}
-          className="shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
-        >
-          <span>Details</span>
-          <ChevronDown
-            size={16}
-            className={`transition-transform duration-200 ${isDetailsOpen ? "rotate-180" : ""}`}
+    <div className="@container rounded-2xl bg-custom-dark p-3.5 sm:p-4 flex flex-col self-start">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <span className="truncate text-base font-semibold text-foreground/90">
+            {trove.collateralSymbol} Loan
+          </span>
+          <button
+            type="button"
+            aria-expanded={isDetailsOpen}
+            aria-label="Toggle loan details"
+            disabled={isAnyBusy}
+            onClick={handleToggleDetails}
+            className="shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+          >
+            <span>Details</span>
+            <ChevronDown
+              size={16}
+              className={`transition-transform duration-200 ${isDetailsOpen ? "rotate-180" : ""}`}
+            />
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          <StatRow
+            label="Debt"
+            value={`${currencyString(debtNum)} BOLD`}
+            svg="/logos/BOLD.svg"
+            actions={
+              <AdjustButtons
+                decreaseAction="repayBold"
+                increaseAction="withdrawBold"
+                decreaseLabel="Repay BOLD"
+                increaseLabel="Borrow more BOLD"
+                activeAction={activeAction}
+                disabled={isAnyBusy || !isActiveTrove}
+                isActiveTrove={isActiveTrove}
+                onToggle={handleToggleAction}
+              />
+            }
           />
-        </button>
+          <StatRow
+            label="Collateral"
+            value={`${collNum} ${trove.collateralSymbol}`}
+            svg={`/logos/${trove.collateralSymbol}.svg`}
+            actions={
+              <AdjustButtons
+                decreaseAction="withdrawColl"
+                increaseAction="addColl"
+                decreaseLabel={`Withdraw ${trove.collateralSymbol}`}
+                increaseLabel={`Add ${trove.collateralSymbol}`}
+                activeAction={activeAction}
+                disabled={isAnyBusy || !isActiveTrove}
+                isActiveTrove={isActiveTrove}
+                onToggle={handleToggleAction}
+              />
+            }
+          />
+          <StatRow
+            label="Liquidation price"
+            value={`$${currencyString(liquidationPriceNum)}`}
+            subValue={dropPercentLabel}
+          />
+        </div>
       </div>
 
-      <div className="space-y-2">
-        <StatRow
-          label="Debt"
-          value={`${currencyString(debtNum)} BOLD`}
-          svg="/logos/BOLD.svg"
-          actions={
-            <AdjustButtons
-              decreaseAction="repayBold"
-              increaseAction="withdrawBold"
-              decreaseLabel="Repay BOLD"
-              increaseLabel="Borrow more BOLD"
-              activeAction={activeAction}
-              disabled={isAnyBusy || !isActiveTrove}
-              isActiveTrove={isActiveTrove}
-              onToggle={handleToggleAction}
-            />
-          }
-        />
-        <StatRow
-          label="Collateral"
-          value={`${collNum} ${trove.collateralSymbol}`}
-          svg={`/logos/${trove.collateralSymbol}.svg`}
-          actions={
-            <AdjustButtons
-              decreaseAction="withdrawColl"
-              increaseAction="addColl"
-              decreaseLabel={`Withdraw ${trove.collateralSymbol}`}
-              increaseLabel={`Add ${trove.collateralSymbol}`}
-              activeAction={activeAction}
-              disabled={isAnyBusy || !isActiveTrove}
-              isActiveTrove={isActiveTrove}
-              onToggle={handleToggleAction}
-            />
-          }
-        />
-        <StatRow
-          label="Liquidation price"
-          value={`$${currencyString(liquidationPriceNum)}`}
-          subValue={dropPercentLabel}
-        />
-      </div>
-
-      {activeAction && (
-        <TroveAdjustPanel
-          key={activeAction}
-          tokenId={tokenId}
-          trove={trove}
-          collType={collType}
-          action={activeAction}
-          prices={prices}
-          isAdjusting={isAdjusting}
-          isAnyBusy={isAnyBusy}
-          onFetchAdjustContext={onFetchAdjustContext}
-          onAdjust={onAdjust}
-          onClose={() => setActiveAction(null)}
-        />
-      )}
-
-      {isDetailsOpen && (
-        <TroveDetailsPanel
-          tokenId={tokenId}
-          trove={trove}
-          isClosing={isClosing}
-          isAnyBusy={isAnyBusy}
-          onClose={onClose}
-        />
-      )}
+      <Collapse contentKey={activeAction ?? (isDetailsOpen ? "details" : null)} className="pt-3">
+        {activeAction ? (
+          <TroveAdjustPanel
+            tokenId={tokenId}
+            trove={trove}
+            collType={collType}
+            action={activeAction}
+            prices={prices}
+            isAdjusting={isAdjusting}
+            isAnyBusy={isAnyBusy}
+            onFetchAdjustContext={onFetchAdjustContext}
+            onAdjust={onAdjust}
+            onClose={() => setActiveAction(null)}
+          />
+        ) : isDetailsOpen ? (
+          <TroveDetailsPanel
+            tokenId={tokenId}
+            trove={trove}
+            isClosing={isClosing}
+            isAnyBusy={isAnyBusy}
+            onClose={onClose}
+          />
+        ) : null}
+      </Collapse>
     </div>
   );
 }
