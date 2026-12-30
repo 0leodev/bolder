@@ -20,6 +20,12 @@ export const closeSubmitted = createToast("CLOSE SUBMITTED", "Closing trove tran
 
 export const adjustSubmitted = createToast("ADJUST SUBMITTED", "Adjusting trove transaction sent.");
 
+export const depositSubmitted = createToast("DEPOSIT SUBMITTED", "Stability Pool deposit transaction sent.");
+
+export const withdrawSubmitted = createToast("WITHDRAW SUBMITTED", "Stability Pool withdrawal transaction sent.");
+
+export const claimSubmitted = createToast("CLAIM SUBMITTED", "Stability Pool reward claim transaction sent.");
+
 export const txProcessed = createToast("PROCESSED SUCCESSFULLY", "Transaction was processed successfully.");
 
 export const failedSubmitted = createToast("FAILED", "Transaction has failed, try again.");

@@ -12,6 +12,7 @@ export function Navigation() {
   const routes = [
     { name: "Dashboard", path: "/dashboard" },
     { name: "Borrow", path: "/borrow" },
+    { name: "Earn", path: "/earn" },
   ]
 
   const linkClass = (path: string) =>
